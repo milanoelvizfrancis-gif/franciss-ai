@@ -106,8 +106,19 @@ try{
       let word=topic.split(' ')[0];
       let r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word));
       if(r.ok){
+            if(r.ok){
         let d=await r.json();
-        return word+':\n\n'+d[0].meanings[0].definitions[0].definition+'\n\nSource: Dictionary';
+        let best='';
+        let part='';
+        for(let m of d[0].meanings){
+          for(let def of m.definitions){
+            if(def.definition.length>best.length){
+              best=def.definition;
+              part=m.partOfSpeech;
+            }
+          }
+        }
+        return word+' ('+part+'):\n\n'+best+'\n\nSource: Dictionary';
       }
     }
 
