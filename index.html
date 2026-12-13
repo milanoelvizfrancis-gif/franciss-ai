@@ -95,20 +95,53 @@ async function getRealSolution(question){
     }
   }catch(e){}
 
-  // WIKIPEDIA LIVE - Real knowledge for anything
-  try{
-    let topic=q.replace(/^(what is|who is|tell me about|explain|define)\s+/i,'').trim().split(' ').slice(0,5).join(' ');
-    if(topic.length>2){
-      bubble('Searching real knowledge for: '+topic+'...',false);
-      let res=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(topic));
-      if(res.ok){
-        let data=await res.json();
-        if(data.extract){
-          return data.title+':\n\n'+data.extract+'\n\nSource: Wikipedia - Real knowledge';
-        }
+  // MULTI SOURCE LIVE - Dictionary, Exchange, DuckDuckGo, Wikipedia
+try{
+  let topic=q.replace(/^(what is|who is|tell me about|explain|define|meaning of)\s+/i,'').trim().replace(/\?$/,'');
+  if(topic.length>2){
+    bubble('Searching real knowledge for: '+topic+'...',false);
+
+    // 1. Dictionary
+    if(q.includes('meaning of')||q.includes('define')){
+      let word=topic.split(' ')[0];
+      let r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word));
+      if(r.ok){
+        let d=await r.json();
+        return word+':\n\n'+d[0].meanings[0].definitions[0].definition+'\n\nSource: Dictionary';
       }
     }
-  }catch(e){}
+
+    // 2. Exchange rate
+    if(q.includes('dollar')||q.includes('usd')||q.includes('exchange')||q.includes('naira')){
+      let r=await fetch('https://api.frankfurter.app/latest?from=USD&to=NGN,GBP,EUR');
+      if(r.ok){
+        let d=await r.json();
+        return 'Exchange rate today:\n\n1 USD = '+d.rates.NGN+' NGN\n1 USD = '+d.rates.GBP+' GBP\n1 USD = '+d.rates.EUR+' EUR\n\nSource: Frankfurter';
+      }
+    }
+
+    // 3. DuckDuckGo
+    try{
+      let r=await fetch('https://api.duckduckgo.com/?q='+encodeURIComponent(question)+'&format=json&no_html=1');
+      let d=await r.json();
+      if(d.AbstractText) return d.AbstractText+'\n\nSource: DuckDuckGo';
+      if(d.Answer) return d.Answer+'\n\nSource: DuckDuckGo';
+    }catch(e){}
+
+    // 4. Wikipedia Search first, so spelling does not need to be exact
+    let s=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(topic)+'&format=json&origin=*');
+    let sd=await s.json();
+    let title=sd.query.search[0] ? sd.query.search[0].title : topic;
+
+    let res=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));
+    if(res.ok){
+      let data=await res.json();
+      if(data.extract){
+        return data.title+':\n\n'+data.extract+'\n\nSource: Wikipedia - Real knowledge';
+      }
+    }
+  }
+}catch(e){}
 
   // Final helpful answer - NOT repeating
   return 'Here is a solution for: "'+question+'"\n\nI understand you are asking about this. As Francis AI, my solution is:\n\n1. Break the problem into small parts\n2. For "'+question+'" - focus on what you actually need to do\n3. If it is coding, tell me the language and I will write the code\n4. If it is knowledge, ask as "what is X" and I will search Wikipedia live\n\nTell me more specifically what solution you need and I will give you exact steps, not repeat you.';
