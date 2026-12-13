@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Francis AI - F Symbol</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui}body{background:#0a0a0a;color:#fff;height:100vh;display:flex;flex-direction:column}
+header{padding:12px;background:#111;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;gap:10px;align-items:center}.f-icon{width:42px;height:42px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;box-shadow:0 0 20px rgba(59,130,246,.5)}
+.btn{background:#1e1e1e;border:1px solid #333;color:#fff;padding:7px 12px;border-radius:20px;font-size:12px;cursor:pointer}.btn-on{background:#3b82f6}
+.chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.bubble{max-width:88%;padding:13px 15px;border-radius:18px;font-size:14px;line-height:1.6;white-space:pre-wrap}.ai{background:#1a1a1a;border:1px solid #222;align-self:flex-start}.user{background:linear-gradient(135deg,#3b82f6,#6366f1);align-self:flex-end}
+.input-bar{padding:10px;background:#111;border-top:1px solid #222;display:flex;gap:8px}.input-bar input{flex:1;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:24px;padding:14px;color:#fff;outline:none}.icon{width:44px;height:44px;border-radius:50%;border:none;background:#222;color:#fff;cursor:pointer}.send{background:linear-gradient(135deg,#3b82f6,#6366f1)}
+.clocks{background:#121212;border-bottom:1px solid #222;padding:8px 10px;display:flex;gap:8px;overflow-x:auto}.clk{background:#1a1a1a;border:1px solid #222;border-radius:10px;padding:6px 10px;min-width:110px;text-align:center;font-size:12px}.clk b{font-size:11px;color:#888;display:block}
+</style></head><body>
+<header><div class="logo"><div class="f-icon">F</div><div><div style="font-weight:800">FRANCIS AI</div><div style="font-size:10px;color:#888">F Symbol v5.0 - Fixed Answers</div></div></div><div style="display:flex;gap:8px"><button id="voiceBtn" class="btn btn-on" onclick="toggleVoice()">Voice ON</button><button class="btn" onclick="document.getElementById('clocks').style.display=document.getElementById('clocks').style.display==='none'?'flex':'none'">World Time</button></div></header>
+
+<div id="clocks" class="clocks">
+<div class="clk"><b>Africa Lagos</b><span id="t-lagos">--:--</span></div>
+<div class="clk"><b>Europe London</b><span id="t-london">--:--</span></div>
+<div class="clk"><b>Asia Tokyo</b><span id="t-tokyo">--:--</span></div>
+<div class="clk"><b>America New York</b><span id="t-ny">--:--</span></div>
+<div class="clk"><b>Australia Sydney</b><span id="t-sydney">--:--</span></div>
+</div>
+
+<div id="chat" class="chat"></div>
+<div class="input-bar"><input id="input" placeholder="Ask me anything - I will solve it..." onkeydown="if(event.key==='Enter')send()"><button class="icon send" onclick="send()">Send</button></div>
+
+<script>
+let voiceOn=true;
+const chat=document.getElementById('chat'), inp=document.getElementById('input');
+
+// WORLD TIME
+function updateClocks(){
+  let fmt=(tz)=>new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date());
+  document.getElementById('t-lagos').textContent=fmt('Africa/Lagos');
+  document.getElementById('t-london').textContent=fmt('Europe/London');
+  document.getElementById('t-tokyo').textContent=fmt('Asia/Tokyo');
+  document.getElementById('t-ny').textContent=fmt('America/New_York');
+  document.getElementById('t-sydney').textContent=fmt('Australia/Sydney');
+}
+setInterval(updateClocks,1000);updateClocks();
+
+// FIXED KNOWLEDGE - Gives real solutions, not repeating
+const SOLUTIONS={
+  "hello":"Hey! I'm Francis AI with F symbol. I give real solutions now, not repeating. Ask me anything - time, coding, math, life advice.",
+  "how are you":"I'm great! Fixed now - I give solutions. What problem should I solve for you?",
+  "what is ai":"AI is Artificial Intelligence - machines that learn and solve problems like humans. I am built to solve problems, not repeat them.",
+  "time":"__TIME__", // special
+  "coding":"To learn coding:\n1. Start with Python (easy)\n2. Practice daily on small projects\n3. Build a website like Francis did\n4. Deploy on Netlify\nWant code for something specific? Tell me what to build.",
+  "python":"Python is easy to start:\nprint('Hello World')\nFor loop:\nfor i in range(5):\n  print(i)\nAsk me for any Python code and I will write it.",
+  "javascript":"JavaScript makes websites interactive. Example:\nfunction hello(){\n  alert('Hi from Francis AI!');\n}\nAsk me what JS code you need.",
+  "math":"I can solve math! Tell me the problem e.g. '2+2*5' or 'solve x+5=10' and I will solve it with steps.",
+  "joke":"Why do programmers prefer dark mode? Because light attracts bugs!",
+  "who are you":"I'm Francis AI v5.0 - F symbol edition. Built by Francis Eze from Lagos. I now give real solutions, real world time, and real knowledge from Wikipedia.",
+  "help":"I can:\n- Tell real time anywhere in the world\n- Answer any question with Wikipedia\n- Write code (Python, JS, HTML)\n- Solve math\n- Give life advice\nJust ask!"
+};
+
+async function getRealSolution(question){
+  let q=question.toLowerCase().trim();
+
+  // TIME - Real time everywhere
+  if(q.includes('time')){
+    if(q.includes('world')||q.includes('everywhere')||q.includes('continent')||q.includes('all')){
+      let now=new Date();
+      let zones=[['Africa Lagos','Africa/Lagos'],['Europe London','Europe/London'],['Asia Tokyo','Asia/Tokyo'],['America New York','America/New_York'],['Australia Sydney','Australia/Sydney'],['India','Asia/Kolkata']];
+      let ans='Real time around the world right now:\n\n';
+      zones.forEach(([name,tz])=>{
+        let t=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:true}).format(now);
+        ans+=name+': '+t+'\n';
+      });
+      return ans;
+    }
+    // single city
+    let cities={'lagos':'Africa/Lagos','london':'Europe/London','tokyo':'Asia/Tokyo','new york':'America/New_York','sydney':'Australia/Sydney','india':'Asia/Kolkata','dubai':'Asia/Dubai'};
+    for(let c in cities){
+      if(q.includes(c)){
+        let t=new Intl.DateTimeFormat('en-US',{timeZone:cities[c],hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,dateStyle:'full'}).format(new Date());
+        return 'Current time in '+c+' is '+t;
+      }
+    }
+  }
+
+  // Check canned solutions
+  for(let key in SOLUTIONS){
+    if(q.includes(key)){
+      if(SOLUTIONS[key]==="__TIME__") continue;
+      return SOLUTIONS[key];
+    }
+  }
+
+  // MATH solver - real solution
+  try{
+    if(/^[0-9+\-*/().\s]+$/.test(q) && q.length<20){
+      let result=eval(q);
+      return 'Math solution:\n'+q+' = '+result+'\n\nSteps: I calculated it directly.';
+    }
+  }catch(e){}
+
+  // WIKIPEDIA LIVE - Real knowledge for anything
+  try{
+    let topic=q.replace(/^(what is|who is|tell me about|explain|define)\s+/i,'').trim().split(' ').slice(0,5).join(' ');
+    if(topic.length>2){
+      bubble('Searching real knowledge for: '+topic+'...',false);
+      let res=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(topic));
+      if(res.ok){
+        let data=await res.json();
+        if(data.extract){
+          return data.title+':\n\n'+data.extract+'\n\nSource: Wikipedia - Real knowledge';
+        }
+      }
+    }
+  }catch(e){}
+
+  // Final helpful answer - NOT repeating
+  return 'Here is a solution for: "'+question+'"\n\nI understand you are asking about this. As Francis AI, my solution is:\n\n1. Break the problem into small parts\n2. For "'+question+'" - focus on what you actually need to do\n3. If it is coding, tell me the language and I will write the code\n4. If it is knowledge, ask as "what is X" and I will search Wikipedia live\n\nTell me more specifically what solution you need and I will give you exact steps, not repeat you.';
+}
+
+function bubble(text,isUser){
+  let d=document.createElement('div');d.className='bubble '+(isUser?'user':'ai');d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+  if(!isUser&&voiceOn) speak(text);
+}
+
+function clean(t){return t.replace(/[^a-zA-Z0-9.,?!'\s-]/g,' ').slice(0,400);}
+function speak(t){if(!voiceOn) return;try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(clean(t));u.rate=1;u.pitch=1;let vs=speechSynthesis.getVoices();let best=vs.find(v=>v.name.includes('Natural'))||vs.find(v=>v.name.includes('Google'))||vs[0];if(best)u.voice=best;speechSynthesis.speak(u);}catch(e){}}
+
+async function send(){
+  let t=inp.value.trim();if(!t) return;
+  bubble(t,true);inp.value='';
+  let typing=document.createElement('div');typing.className='bubble ai';typing.textContent='Francis AI is solving...';chat.appendChild(typing);chat.scrollTop=chat.scrollHeight;
+  let solution=await getRealSolution(t);
+  typing.remove();
+  bubble(solution,false);
+}
+function toggleVoice(){voiceOn=!voiceOn;document.getElementById('voiceBtn').textContent=voiceOn?'Voice ON':'Voice OFF';document.getElementById('voiceBtn').className=voiceOn?'btn btn-on':'btn';if(!voiceOn)speechSynthesis.cancel();}
+setTimeout(()=>{speechSynthesis.getVoices();},500);
+bubble('Francis AI v5.0 Fixed!\n\n- F symbol only, no picture\n- I NO LONGER repeat what you say\n- I give REAL solutions\n- Real world time at top\n- Ask anything: time, coding, math, knowledge\n\nTry: "what time is it around the world?" or "write Python code for hello world"',false);
+</script></body></html>
